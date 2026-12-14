@@ -42,3 +42,9 @@
 #else
 #define SIMDUTF_FEATURE_DETECT_ENCODING 0
 #endif
+
+// Isolate the vendored C++ simdutf implementation from other copies in the same
+// link unit, which may be compiled with different versions or feature gates
+// (and therefore incompatible simdutf::implementation vtable layouts).
+// CSimdUTF only exposes its extern "C" wrapper API (simdutf_* / simdutf_swift_*).
+#define simdutf simdutf_swift_internal

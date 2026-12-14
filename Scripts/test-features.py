@@ -118,13 +118,22 @@ def defined_symbols(bin_path):
 
 def check_symbols(bin_path, enabled):
     symbols = defined_symbols(bin_path)
+    leaked_cpp = sorted(
+        symbol
+        for symbol in symbols
+        if re.match(r"^Z(?:N[KV]?|TVN|TIN|TSN)7simdutf(?:\d|E)", symbol)
+    )
+    if leaked_cpp:
+        raise RuntimeError(
+            f"Unprefixed upstream simdutf C++ symbols leaked ({sorted(enabled)}): {leaked_cpp[:5]}"
+        )
     for requirements, c_function, cpp_function in PROBES:
         should_exist = requirements <= enabled
         if (c_function in symbols) != should_exist:
             raise RuntimeError(f"Unexpected C symbol availability: {c_function} ({sorted(enabled)})")
         if cpp_function is None:
             continue
-        mangled_prefix = f"ZN7simdutf{len(cpp_function)}{cpp_function}E"
+        mangled_prefix = f"ZN22simdutf_swift_internal{len(cpp_function)}{cpp_function}E"
         cpp_exists = any(symbol.startswith(mangled_prefix) for symbol in symbols)
         if cpp_exists != should_exist:
             raise RuntimeError(f"Unexpected upstream C++ symbol availability: {cpp_function} ({sorted(enabled)})")
